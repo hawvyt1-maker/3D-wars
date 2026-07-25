@@ -37,7 +37,9 @@ namespace LastWarRunner
             ClearEnemies();
             ClearProps();
             RunBoost.Reset();
+            WeaponLoadout.ResetRun();
             Object.FindAnyObjectByType<AutoShooter>()?.ApplyUpgrades();
+            Object.FindAnyObjectByType<CrowdController>()?.RefreshModels();
 
             Wave = 0;
             WaveActive = false;
@@ -79,6 +81,8 @@ namespace LastWarRunner
                 Destroy(c.gameObject);
             foreach (var m in Object.FindObjectsByType<MathGate>())
                 Destroy(m.gameObject);
+            foreach (var r in Object.FindObjectsByType<RewardCrate>())
+                Destroy(r.gameObject);
         }
 
         IEnumerator StageLoop()
@@ -107,6 +111,7 @@ namespace LastWarRunner
 
             // Ad-style bullet gates in front of enemies
             SpawnGateRows(wave);
+            SpawnRewardCrates(wave);
 
             bool bossWave = wave % 3 == 0 || wave == wavesPerStage;
             int gruntCount = 6 + wave * 3 + Stage * 2;
@@ -116,6 +121,8 @@ namespace LastWarRunner
             if (bossWave)
             {
                 SpawnBoss(wave);
+                if (wave >= 3)
+                    SpawnTank(wave);
                 gruntCount = Mathf.Max(5, gruntCount / 2);
             }
 
@@ -152,16 +159,47 @@ namespace LastWarRunner
 
         void SpawnGateRows(int wave)
         {
-            // Near row + far row like ads
             GateFactory.SpawnGateRow(16f + wave * 0.3f, player);
             GateFactory.SpawnGateRow(26f, player);
 
-            // Track approaching gates created by factory (find recent)
             foreach (var g in Object.FindObjectsByType<BulletGate>())
             {
                 if (!_waveProps.Contains(g.gameObject))
                     _waveProps.Add(g.gameObject);
             }
+        }
+
+        void SpawnRewardCrates(int wave)
+        {
+            // HP blocks with floating upgrade icons (ad style)
+            var rewards = new[]
+            {
+                RewardCrate.Reward.WeaponUpgrade,
+                RewardCrate.Reward.TroopPack,
+                RewardCrate.Reward.GoldPile,
+                RewardCrate.Reward.DamageAura
+            };
+
+            int count = wave == 1 ? 1 : 2;
+            for (int i = 0; i < count; i++)
+            {
+                float x = (i == 0) ? 2.3f : -2.3f;
+                float z = 20f + i * 6f + wave;
+                int hp = 40 + wave * 25 + Stage * 20;
+                var reward = rewards[Random.Range(0, rewards.Length)];
+                if (i == 0) reward = RewardCrate.Reward.WeaponUpgrade;
+                Track(GateFactory.CreateRewardCrate(new Vector3(x, 0.7f, z), hp, reward, player));
+            }
+        }
+
+        void SpawnTank(int wave)
+        {
+            int hp = 70 + wave * 30 + Stage * 25;
+            var tank = GateFactory.CreateTankEnemy(new Vector3(Random.Range(-1.5f, 1.5f), 0f, spawnZ + 10f), hp, player);
+            var unit = tank.GetComponent<EnemyUnit>();
+            if (unit != null)
+                _alive.Add(unit);
+            Track(tank);
         }
 
         IEnumerator LootRain(int wave, float delay)

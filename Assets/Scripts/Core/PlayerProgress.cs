@@ -55,12 +55,13 @@ namespace LastWarRunner
             set { PlayerPrefs.SetInt(SpeedKey, value); PlayerPrefs.Save(); }
         }
 
-        public static int StartUnitCount => 5 + StartUnitsLevel * 2;
-        public static int BulletDamage => 1 + DamageLevel;
-        public static float FireInterval => Mathf.Max(0.08f, 0.2f - FireRateLevel * 0.015f);
-        public static float MoveSpeed => 7.5f + SpeedLevel * 0.6f;
+        // Stronger fantasy curve — feel powerful like the ads
+        public static int StartUnitCount => 8 + StartUnitsLevel * 3;
+        public static int BulletDamage => 2 + DamageLevel * 2;
+        public static float FireInterval => Mathf.Max(0.05f, 0.16f - FireRateLevel * 0.012f);
+        public static float MoveSpeed => 8f + SpeedLevel * 0.75f;
 
-        public static int CostFor(int level) => 50 + level * 40;
+        public static int CostFor(int level) => 40 + level * 35;
 
         public static bool TryUpgradeStartUnits()
         {

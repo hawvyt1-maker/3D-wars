@@ -59,10 +59,10 @@ namespace LastWarRunner
             if (gm.State == GameState.Playing)
             {
                 var wave = Object.FindAnyObjectByType<WaveDirector>();
-                GUI.Label(new Rect(20, 44, 700, 28),
-                    $"STAGE {gm.CurrentStage}   WAVE {gm.CurrentWave}/5   ENEMIES {wave?.EnemiesLeft ?? 0}", _bar);
-                GUI.Label(new Rect(20, 72, 780, 22),
-                    "Shoot through + x gates  •  Avoid - /  •  Collect coins & powerups", _body);
+                GUI.Label(new Rect(20, 44, 820, 28),
+                    $"STAGE {gm.CurrentStage}  WAVE {gm.CurrentWave}/5  ENEMIES {wave?.EnemiesLeft ?? 0}  |  {WeaponLoadout.TierName}", _bar);
+                GUI.Label(new Rect(20, 72, 820, 22),
+                    "Shoot + / x gates  •  Break crates for upgrades  •  Collect loot", _body);
             }
 
             if (gm.State == GameState.Menu) DrawMenu(gm);
@@ -82,30 +82,41 @@ namespace LastWarRunner
 
         void DrawMenu(GameManager gm)
         {
-            var box = Center(520, 450);
+            var box = Center(540, 520);
             DrawRect(box, new Color(0.08f, 0.12f, 0.2f, 0.92f));
             DrawRect(new Rect(box.x, box.y, box.width, 6), VisualStyle.PlayerBlue);
 
-            GUI.Label(new Rect(box.x, box.y + 18, box.width, 44), "3D WARS", _title);
-            GUI.Label(new Rect(box.x, box.y + 62, box.width, 24),
-                $"Hold the bridge  •  Stage {gm.CurrentStage}", _body);
+            GUI.Label(new Rect(box.x, box.y + 14, box.width, 40), "3D WARS", _title);
+            GUI.Label(new Rect(box.x, box.y + 52, box.width, 22),
+                $"Last War style  •  Stage {gm.CurrentStage}  •  {WeaponLoadout.TierName}", _body);
 
-            float y = box.y + 105;
+            float y = box.y + 85;
+            y = Upgrade(box.x + 36, y, box.width - 72,
+                $"Weapon  {WeaponLoadout.TierName}",
+                WeaponLoadout.MetaTier >= 3 ? "MAX tier" : "Rifle → Gatling → Rocket → Beam",
+                WeaponLoadout.MetaUpgradeCost,
+                () =>
+                {
+                    bool ok = WeaponLoadout.TryUpgradeMetaWeapon();
+                    if (ok) Object.FindAnyObjectByType<CrowdController>()?.RefreshModels();
+                    return ok;
+                });
+
             y = Upgrade(box.x + 36, y, box.width - 72,
                 $"Troops  Lv{PlayerProgress.StartUnitsLevel}",
-                $"Start with {PlayerProgress.StartUnitCount}",
+                $"Start with {PlayerProgress.StartUnitCount} soldiers",
                 PlayerProgress.CostFor(PlayerProgress.StartUnitsLevel),
                 PlayerProgress.TryUpgradeStartUnits);
 
             y = Upgrade(box.x + 36, y, box.width - 72,
                 $"Damage  Lv{PlayerProgress.DamageLevel}",
-                $"Bullet damage {PlayerProgress.BulletDamage}",
+                $"Base dmg {PlayerProgress.BulletDamage} x weapon",
                 PlayerProgress.CostFor(PlayerProgress.DamageLevel),
                 PlayerProgress.TryUpgradeDamage);
 
             y = Upgrade(box.x + 36, y, box.width - 72,
                 $"Fire Rate  Lv{PlayerProgress.FireRateLevel}",
-                "Shoot faster",
+                "Faster auto-fire",
                 PlayerProgress.CostFor(PlayerProgress.FireRateLevel),
                 PlayerProgress.TryUpgradeFireRate);
 
@@ -115,7 +126,7 @@ namespace LastWarRunner
                 PlayerProgress.CostFor(PlayerProgress.SpeedLevel),
                 PlayerProgress.TryUpgradeSpeed);
 
-            if (GUI.Button(new Rect(box.x + 80, box.y + box.height - 72, box.width - 160, 52), "START BATTLE  (Space)", _btn))
+            if (GUI.Button(new Rect(box.x + 80, box.y + box.height - 68, box.width - 160, 50), "START BATTLE  (Space)", _btn))
                 gm.StartRun();
         }
 

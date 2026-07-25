@@ -105,5 +105,14 @@ namespace LastWarRunner
         }
 
         public void SetCountLabel(TextMesh label) => countLabel = label;
+
+        /// <summary>Rebuild unit meshes after weapon tier changes.</summary>
+        public void RefreshModels()
+        {
+            int n = Count;
+            while (_units.Count > 0)
+                RemoveUnit();
+            SetCount(n);
+        }
     }
 }

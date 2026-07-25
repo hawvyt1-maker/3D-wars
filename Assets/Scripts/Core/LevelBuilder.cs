@@ -93,13 +93,20 @@ namespace LastWarRunner
                 CreatePillar(5.9f, z);
             }
 
-            // Player ring
+            // Glowing white circle under squad (Last War ad)
             var pad = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             pad.name = "PlayerPad";
             pad.transform.position = new Vector3(0f, 0.03f, 2f);
-            pad.transform.localScale = new Vector3(3.4f, 0.02f, 3.4f);
-            VisualStyle.Paint(pad, new Color(0.25f, 0.55f, 1f), 0.7f, true);
+            pad.transform.localScale = new Vector3(3.6f, 0.02f, 3.6f);
+            VisualStyle.Paint(pad, new Color(0.85f, 0.95f, 1f), 0.95f, true);
             Strip(pad);
+
+            var padRing = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            padRing.name = "PlayerPadRing";
+            padRing.transform.position = new Vector3(0f, 0.04f, 2f);
+            padRing.transform.localScale = new Vector3(3.9f, 0.015f, 3.9f);
+            VisualStyle.Paint(padRing, new Color(0.35f, 0.75f, 1f), 0.9f, true);
+            Strip(padRing);
 
             // Horizon block (soft backdrop)
             var sky = GameObject.CreatePrimitive(PrimitiveType.Quad);
