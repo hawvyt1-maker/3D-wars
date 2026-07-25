@@ -4,21 +4,19 @@ namespace LastWarRunner
 {
     public class Projectile : MonoBehaviour
     {
-        [SerializeField] float speed = 28f;
+        [SerializeField] float speed = 30f;
         [SerializeField] float lifeTime = 2.5f;
         [SerializeField] int damage = 1;
 
         float _spawnTime;
 
-        void OnEnable()
-        {
-            _spawnTime = Time.time;
-        }
+        public void SetDamage(int value) => damage = Mathf.Max(1, value);
+
+        void OnEnable() => _spawnTime = Time.time;
 
         void Update()
         {
             transform.position += Vector3.forward * speed * Time.deltaTime;
-
             if (Time.time - _spawnTime >= lifeTime)
                 Destroy(gameObject);
         }

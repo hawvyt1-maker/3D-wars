@@ -13,7 +13,12 @@ namespace LastWarRunner
         bool _dragging;
         Vector2 _lastPointer;
 
-        public bool CanMove { get; set; } = true;
+        public bool CanMove { get; set; }
+
+        public void ApplyUpgrades()
+        {
+            forwardSpeed = PlayerProgress.MoveSpeed;
+        }
 
         void Update()
         {

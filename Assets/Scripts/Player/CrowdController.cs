@@ -7,7 +7,7 @@ namespace LastWarRunner
     {
         [SerializeField] GameObject unitPrefab;
         [SerializeField] int startingCount = 5;
-        [SerializeField] int maxUnits = 80;
+        [SerializeField] int maxUnits = 100;
         [SerializeField] float spacing = 0.55f;
         [SerializeField] Transform unitRoot;
         [SerializeField] TextMesh countLabel;
@@ -21,18 +21,19 @@ namespace LastWarRunner
             if (unitRoot == null)
                 unitRoot = transform;
 
+            if (Count == 0)
+                SetCount(startingCount);
+        }
+
+        public void ApplyUpgrades()
+        {
+            startingCount = PlayerProgress.StartUnitCount;
             SetCount(startingCount);
         }
 
-        public void ApplyAdd(int amount)
-        {
-            SetCount(Count + amount);
-        }
+        public void ApplyAdd(int amount) => SetCount(Count + amount);
 
-        public void ApplyMultiply(int multiplier)
-        {
-            SetCount(Count * Mathf.Max(1, multiplier));
-        }
+        public void ApplyMultiply(int multiplier) => SetCount(Count * Mathf.Max(1, multiplier));
 
         public void TakeDamage(int amount)
         {
@@ -43,6 +44,9 @@ namespace LastWarRunner
 
         public void SetCount(int desired)
         {
+            if (unitRoot == null)
+                unitRoot = transform;
+
             desired = Mathf.Clamp(desired, 0, maxUnits);
 
             while (_units.Count < desired)
@@ -57,11 +61,9 @@ namespace LastWarRunner
 
         void SpawnUnit()
         {
-            GameObject go;
-            if (unitPrefab != null)
-                go = Instantiate(unitPrefab, unitRoot);
-            else
-                go = CreateFallbackUnit();
+            GameObject go = unitPrefab != null
+                ? Instantiate(unitPrefab, unitRoot)
+                : CreateFallbackUnit();
 
             go.name = $"Unit_{_units.Count}";
             _units.Add(go.transform);
@@ -80,8 +82,8 @@ namespace LastWarRunner
             var renderer = go.GetComponent<Renderer>();
             if (renderer != null)
             {
-                renderer.sharedMaterial = new Material(Shader.Find("Standard"));
-                renderer.sharedMaterial.color = new Color(0.25f, 0.45f, 1f);
+                var shader = Shader.Find("Standard") ?? Shader.Find("Diffuse");
+                renderer.sharedMaterial = new Material(shader) { color = new Color(0.25f, 0.45f, 1f) };
             }
 
             return go;
@@ -123,14 +125,6 @@ namespace LastWarRunner
                 countLabel.text = Count.ToString();
         }
 
-        public void SetUnitPrefab(GameObject prefab)
-        {
-            unitPrefab = prefab;
-        }
-
-        public void SetCountLabel(TextMesh label)
-        {
-            countLabel = label;
-        }
+        public void SetCountLabel(TextMesh label) => countLabel = label;
     }
 }

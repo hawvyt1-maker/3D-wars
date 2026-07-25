@@ -8,9 +8,23 @@ namespace LastWarRunner
         [SerializeField] GameObject projectilePrefab;
         [SerializeField] float fireInterval = 0.18f;
         [SerializeField] float muzzleHeight = 0.8f;
-        [SerializeField] float range = 25f;
+        [SerializeField] float range = 28f;
+        [SerializeField] int damage = 1;
 
         float _nextFire;
+
+        public void ApplyUpgrades()
+        {
+            fireInterval = PlayerProgress.FireInterval;
+            damage = PlayerProgress.BulletDamage;
+        }
+
+        public void Configure(CrowdController crowdController, GameObject prefab)
+        {
+            crowd = crowdController;
+            projectilePrefab = prefab;
+            ApplyUpgrades();
+        }
 
         void Update()
         {
@@ -45,21 +59,24 @@ namespace LastWarRunner
 
         void Fire()
         {
-            int burst = Mathf.Clamp(crowd.Count, 1, 12);
-            float spread = 0.25f;
+            int burst = Mathf.Clamp(Mathf.CeilToInt(crowd.Count * 0.5f), 1, 16);
+            float spread = 0.22f;
 
             for (int i = 0; i < burst; i++)
             {
                 Vector3 pos = transform.position + new Vector3((i - (burst - 1) * 0.5f) * spread, muzzleHeight, 1.2f);
-                GameObject bullet;
+                Projectile projectile;
 
                 if (projectilePrefab != null)
                 {
-                    bullet = Instantiate(projectilePrefab, pos, Quaternion.identity);
+                    var bullet = Instantiate(projectilePrefab, pos, Quaternion.identity);
+                    projectile = bullet.GetComponent<Projectile>();
+                    if (projectile == null)
+                        projectile = bullet.AddComponent<Projectile>();
                 }
                 else
                 {
-                    bullet = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    var bullet = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                     bullet.transform.position = pos;
                     bullet.transform.localScale = Vector3.one * 0.18f;
                     var col = bullet.GetComponent<Collider>();
@@ -67,21 +84,15 @@ namespace LastWarRunner
                     var rb = bullet.AddComponent<Rigidbody>();
                     rb.isKinematic = true;
                     rb.useGravity = false;
-                    bullet.AddComponent<Projectile>();
+                    projectile = bullet.AddComponent<Projectile>();
 
                     var renderer = bullet.GetComponent<Renderer>();
-                    renderer.sharedMaterial = new Material(Shader.Find("Standard"));
-                    renderer.sharedMaterial.color = new Color(1f, 0.9f, 0.2f);
-                    renderer.sharedMaterial.EnableKeyword("_EMISSION");
-                    renderer.sharedMaterial.SetColor("_EmissionColor", new Color(1f, 0.85f, 0.1f) * 2f);
+                    var shader = Shader.Find("Standard") ?? Shader.Find("Diffuse");
+                    renderer.sharedMaterial = new Material(shader) { color = new Color(1f, 0.9f, 0.2f) };
                 }
-            }
-        }
 
-        public void Configure(CrowdController crowdController, GameObject prefab)
-        {
-            crowd = crowdController;
-            projectilePrefab = prefab;
+                projectile.SetDamage(damage);
+            }
         }
     }
 }
