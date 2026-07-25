@@ -48,9 +48,9 @@ namespace LastWarRunner
             lightGo.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.42f, 0.52f, 0.68f);
+            RenderSettings.ambientLight = new Color(0.55f, 0.62f, 0.85f);
             RenderSettings.fog = true;
-            RenderSettings.fogColor = new Color(0.4f, 0.65f, 0.95f);
+            RenderSettings.fogColor = new Color(0.55f, 0.78f, 1f);
             RenderSettings.fogStartDistance = 35f;
             RenderSettings.fogEndDistance = 70f;
         }
@@ -62,7 +62,7 @@ namespace LastWarRunner
             ocean.name = "Ocean";
             ocean.transform.position = new Vector3(0f, -1.2f, 28f);
             ocean.transform.localScale = new Vector3(12f, 1f, 8f);
-            ApplyColor(ocean, new Color(0.12f, 0.42f, 0.82f));
+            ApplyColor(ocean, new Color(0.25f, 0.65f, 1f));
             StripCollider(ocean);
 
             // Road deck in front of player
@@ -70,7 +70,7 @@ namespace LastWarRunner
             road.name = "Road";
             road.transform.position = new Vector3(0f, -0.05f, 24f);
             road.transform.localScale = new Vector3(RoadWidth, 0.1f, RoadLength);
-            ApplyColor(road, new Color(0.3f, 0.3f, 0.33f));
+            ApplyColor(road, new Color(0.45f, 0.48f, 0.58f));
 
             CreateRail(-RoadWidth * 0.5f - 0.25f);
             CreateRail(RoadWidth * 0.5f + 0.25f);
@@ -193,12 +193,15 @@ namespace LastWarRunner
             if (renderer == null)
                 return;
 
-            var shader = Shader.Find("Standard")
-                         ?? Shader.Find("Universal Render Pipeline/Lit")
+            var shader = Shader.Find("LastWar/CartoonToon")
+                         ?? Shader.Find("Standard")
                          ?? Shader.Find("Diffuse");
 
-            var mat = new Material(shader) { color = color };
-            mat.SetFloat("_Glossiness", 0.4f);
+            var mat = new Material(shader);
+            if (mat.HasProperty("_Color"))
+                mat.color = color;
+            if (mat.HasProperty("_ShadowColor"))
+                mat.SetColor("_ShadowColor", Color.Lerp(color, new Color(0.5f, 0.55f, 0.8f), 0.4f));
             if (color.a < 0.99f)
             {
                 mat.SetFloat("_Mode", 3f);

@@ -36,6 +36,10 @@ namespace LastWarRunner
             _hp -= amount;
             UpdateLabel();
 
+            var anim = GetComponentInChildren<CartoonAnim>();
+            if (anim != null)
+                anim.PlayHitReact();
+
             if (_hp > 0)
                 return;
 

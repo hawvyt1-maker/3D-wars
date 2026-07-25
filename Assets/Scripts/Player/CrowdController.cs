@@ -92,6 +92,9 @@ namespace LastWarRunner
                 float z = -row * spacing * 0.85f;
                 _units[i].localPosition = new Vector3(x, 0f, z);
                 _units[i].localRotation = Quaternion.identity;
+                var anim = _units[i].GetComponent<CartoonAnim>();
+                if (anim != null)
+                    anim.CapturePose();
             }
         }
 
