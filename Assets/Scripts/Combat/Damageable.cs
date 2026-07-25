@@ -6,15 +6,17 @@ namespace LastWarRunner
     {
         [SerializeField] int maxHp = 20;
         [SerializeField] TextMesh hpLabel;
-        [SerializeField] bool isEnemyCrowd;
 
         int _hp;
 
+        public int CurrentHp => _hp;
         public bool IsAlive => _hp > 0;
+        public System.Action Died;
 
         void Start()
         {
-            _hp = maxHp;
+            if (_hp <= 0)
+                _hp = maxHp;
             UpdateLabel();
         }
 
@@ -23,7 +25,6 @@ namespace LastWarRunner
             maxHp = hp;
             _hp = hp;
             hpLabel = label;
-            isEnemyCrowd = enemyCrowd;
             UpdateLabel();
         }
 
@@ -39,31 +40,7 @@ namespace LastWarRunner
                 return;
 
             _hp = 0;
-            gameObject.SetActive(false);
-        }
-
-        void OnTriggerEnter(Collider other)
-        {
-            if (!isEnemyCrowd || !IsAlive)
-                return;
-
-            var crowd = other.GetComponentInParent<CrowdController>();
-            if (crowd == null)
-                return;
-
-            int playerPower = crowd.Count;
-            int enemyPower = _hp;
-
-            if (playerPower >= enemyPower)
-            {
-                crowd.TakeDamage(Mathf.Max(1, enemyPower / 4));
-                TakeDamage(enemyPower);
-            }
-            else
-            {
-                crowd.TakeDamage(enemyPower);
-                TakeDamage(playerPower);
-            }
+            Died?.Invoke();
         }
 
         void UpdateLabel()

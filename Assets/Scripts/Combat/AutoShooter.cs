@@ -5,10 +5,9 @@ namespace LastWarRunner
     public class AutoShooter : MonoBehaviour
     {
         [SerializeField] CrowdController crowd;
-        [SerializeField] GameObject projectilePrefab;
         [SerializeField] float fireInterval = 0.18f;
-        [SerializeField] float muzzleHeight = 0.8f;
-        [SerializeField] float range = 28f;
+        [SerializeField] float muzzleHeight = 1.1f;
+        [SerializeField] float range = 45f;
         [SerializeField] int damage = 1;
 
         float _nextFire;
@@ -22,7 +21,6 @@ namespace LastWarRunner
         public void Configure(CrowdController crowdController, GameObject prefab)
         {
             crowd = crowdController;
-            projectilePrefab = prefab;
             ApplyUpgrades();
         }
 
@@ -46,11 +44,13 @@ namespace LastWarRunner
 
         bool HasTargetInRange()
         {
-            var hits = Physics.OverlapSphere(transform.position + Vector3.forward * (range * 0.5f), range * 0.5f);
-            for (int i = 0; i < hits.Length; i++)
+            var enemies = Object.FindObjectsByType<EnemyUnit>(FindObjectsSortMode.None);
+            for (int i = 0; i < enemies.Length; i++)
             {
-                var d = hits[i].GetComponentInParent<Damageable>();
-                if (d != null && d.IsAlive && hits[i].transform.position.z > transform.position.z)
+                if (enemies[i] == null)
+                    continue;
+                float dz = enemies[i].transform.position.z - transform.position.z;
+                if (dz > 0f && dz < range)
                     return true;
             }
 
@@ -59,39 +59,27 @@ namespace LastWarRunner
 
         void Fire()
         {
-            int burst = Mathf.Clamp(Mathf.CeilToInt(crowd.Count * 0.5f), 1, 16);
-            float spread = 0.22f;
+            int burst = Mathf.Clamp(Mathf.CeilToInt(crowd.Count * 0.45f), 1, 18);
+            float spread = 0.2f;
 
             for (int i = 0; i < burst; i++)
             {
-                Vector3 pos = transform.position + new Vector3((i - (burst - 1) * 0.5f) * spread, muzzleHeight, 1.2f);
-                Projectile projectile;
+                Vector3 pos = transform.position + new Vector3((i - (burst - 1) * 0.5f) * spread, muzzleHeight, 1.1f);
+                var bullet = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                bullet.transform.position = pos;
+                bullet.transform.localScale = Vector3.one * 0.16f;
 
-                if (projectilePrefab != null)
-                {
-                    var bullet = Instantiate(projectilePrefab, pos, Quaternion.identity);
-                    projectile = bullet.GetComponent<Projectile>();
-                    if (projectile == null)
-                        projectile = bullet.AddComponent<Projectile>();
-                }
-                else
-                {
-                    var bullet = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                    bullet.transform.position = pos;
-                    bullet.transform.localScale = Vector3.one * 0.18f;
-                    var col = bullet.GetComponent<Collider>();
-                    col.isTrigger = true;
-                    var rb = bullet.AddComponent<Rigidbody>();
-                    rb.isKinematic = true;
-                    rb.useGravity = false;
-                    projectile = bullet.AddComponent<Projectile>();
+                var col = bullet.GetComponent<Collider>();
+                col.isTrigger = true;
 
-                    var renderer = bullet.GetComponent<Renderer>();
-                    var shader = Shader.Find("Standard") ?? Shader.Find("Diffuse");
-                    renderer.sharedMaterial = new Material(shader) { color = new Color(1f, 0.9f, 0.2f) };
-                }
+                var rb = bullet.AddComponent<Rigidbody>();
+                rb.isKinematic = true;
+                rb.useGravity = false;
 
+                var projectile = bullet.AddComponent<Projectile>();
                 projectile.SetDamage(damage);
+
+                CharacterFactory.ApplyColor(bullet, new Color(1f, 0.92f, 0.2f));
             }
         }
     }

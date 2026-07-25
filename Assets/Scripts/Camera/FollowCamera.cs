@@ -5,9 +5,9 @@ namespace LastWarRunner
     public class FollowCamera : MonoBehaviour
     {
         [SerializeField] Transform target;
-        [SerializeField] Vector3 offset = new Vector3(0f, 14f, -12f);
-        [SerializeField] Vector3 lookOffset = new Vector3(0f, 0f, 10f);
-        [SerializeField] float followSmooth = 8f;
+        [SerializeField] Vector3 offset = new Vector3(0f, 12f, -11f);
+        [SerializeField] Vector3 lookOffset = new Vector3(0f, 0.5f, 18f);
+        [SerializeField] float followSmooth = 10f;
 
         public void SetTarget(Transform newTarget)
         {

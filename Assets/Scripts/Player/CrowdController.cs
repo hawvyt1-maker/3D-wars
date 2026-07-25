@@ -5,7 +5,6 @@ namespace LastWarRunner
 {
     public class CrowdController : MonoBehaviour
     {
-        [SerializeField] GameObject unitPrefab;
         [SerializeField] int startingCount = 5;
         [SerializeField] int maxUnits = 100;
         [SerializeField] float spacing = 0.55f;
@@ -61,32 +60,9 @@ namespace LastWarRunner
 
         void SpawnUnit()
         {
-            GameObject go = unitPrefab != null
-                ? Instantiate(unitPrefab, unitRoot)
-                : CreateFallbackUnit();
-
+            var go = CharacterFactory.CreatePlayerSoldier(unitRoot);
             go.name = $"Unit_{_units.Count}";
             _units.Add(go.transform);
-        }
-
-        GameObject CreateFallbackUnit()
-        {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            go.transform.SetParent(unitRoot, false);
-            go.transform.localScale = new Vector3(0.35f, 0.35f, 0.35f);
-
-            var col = go.GetComponent<Collider>();
-            if (col != null)
-                Destroy(col);
-
-            var renderer = go.GetComponent<Renderer>();
-            if (renderer != null)
-            {
-                var shader = Shader.Find("Standard") ?? Shader.Find("Diffuse");
-                renderer.sharedMaterial = new Material(shader) { color = new Color(0.25f, 0.45f, 1f) };
-            }
-
-            return go;
         }
 
         void RemoveUnit()
@@ -113,8 +89,8 @@ namespace LastWarRunner
                 int row = i / columns;
                 int col = i % columns;
                 float x = (col - (columns - 1) * 0.5f) * spacing;
-                float z = -row * spacing;
-                _units[i].localPosition = new Vector3(x, 0.35f, z);
+                float z = -row * spacing * 0.85f;
+                _units[i].localPosition = new Vector3(x, 0f, z);
                 _units[i].localRotation = Quaternion.identity;
             }
         }

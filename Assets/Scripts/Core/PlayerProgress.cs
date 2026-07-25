@@ -5,10 +5,21 @@ namespace LastWarRunner
     public static class PlayerProgress
     {
         const string MoneyKey = "lw_money";
+        const string StageKey = "lw_stage";
         const string StartUnitsKey = "lw_start_units";
         const string DamageKey = "lw_damage";
         const string FireRateKey = "lw_firerate";
         const string SpeedKey = "lw_speed";
+
+        public static int Stage
+        {
+            get => Mathf.Max(1, PlayerPrefs.GetInt(StageKey, 1));
+            set
+            {
+                PlayerPrefs.SetInt(StageKey, Mathf.Max(1, value));
+                PlayerPrefs.Save();
+            }
+        }
 
         public static int Money
         {

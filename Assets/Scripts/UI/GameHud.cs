@@ -15,9 +15,9 @@ namespace LastWarRunner
             if (gm.State == GameState.Menu)
                 DrawMenu(gm);
             else if (gm.State == GameState.Won)
-                DrawEnd($"FINISH! +{gm.LastReward} money", gm);
+                DrawEnd($"STAGE CLEAR! +{gm.LastReward}g", gm);
             else if (gm.State == GameState.Lost)
-                DrawEnd("DEFEATED", gm);
+                DrawEnd("OVERRUN", gm);
         }
 
         void Update()
@@ -37,24 +37,30 @@ namespace LastWarRunner
         {
             var style = new GUIStyle(GUI.skin.label)
             {
-                fontSize = 26,
+                fontSize = 24,
                 fontStyle = FontStyle.Bold
             };
             style.normal.textColor = Color.white;
-            GUI.Label(new Rect(18, 12, 500, 36), $"Money: {PlayerProgress.Money}", style);
+
+            GUI.Label(new Rect(18, 12, 700, 34), $"Money: {PlayerProgress.Money}", style);
 
             if (gm.State == GameState.Playing)
             {
-                var tip = new GUIStyle(GUI.skin.label) { fontSize = 18 };
+                var wave = Object.FindFirstObjectByType<WaveDirector>();
+                int left = wave != null ? wave.EnemiesLeft : 0;
+                GUI.Label(new Rect(18, 44, 700, 30),
+                    $"Stage {gm.CurrentStage}  |  Wave {gm.CurrentWave}  |  Enemies {left}", style);
+
+                var tip = new GUIStyle(GUI.skin.label) { fontSize = 16 };
                 tip.normal.textColor = new Color(1f, 1f, 1f, 0.85f);
-                GUI.Label(new Rect(18, 48, 600, 28), "Drag left/right to steer", tip);
+                GUI.Label(new Rect(18, 74, 700, 24), "Stay put — drag left/right. Enemies walk to you.", tip);
             }
         }
 
         void DrawMenu(GameManager gm)
         {
-            float w = 520f;
-            float h = 420f;
+            float w = 540f;
+            float h = 440f;
             var box = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
             GUI.Box(box, "");
 
@@ -65,17 +71,18 @@ namespace LastWarRunner
                 alignment = TextAnchor.MiddleCenter
             };
             title.normal.textColor = Color.white;
-            GUI.Label(new Rect(box.x, box.y + 16, box.width, 44), "3D WARS", title);
+            GUI.Label(new Rect(box.x, box.y + 14, box.width, 42), "3D WARS", title);
 
             var sub = new GUIStyle(GUI.skin.label)
             {
-                fontSize = 18,
+                fontSize = 17,
                 alignment = TextAnchor.MiddleCenter
             };
             sub.normal.textColor = Color.white;
-            GUI.Label(new Rect(box.x, box.y + 58, box.width, 28), "Upgrade then start the bridge run", sub);
+            GUI.Label(new Rect(box.x, box.y + 54, box.width, 28),
+                $"Hold the bridge — Stage {gm.CurrentStage}", sub);
 
-            float y = box.y + 100f;
+            float y = box.y + 95f;
             y = DrawUpgradeButton(box.x + 40, y, box.width - 80,
                 $"Soldiers Lv{PlayerProgress.StartUnitsLevel}  (start {PlayerProgress.StartUnitCount})",
                 PlayerProgress.CostFor(PlayerProgress.StartUnitsLevel),
@@ -92,24 +99,23 @@ namespace LastWarRunner
                 () => PlayerProgress.TryUpgradeFireRate());
 
             y = DrawUpgradeButton(box.x + 40, y, box.width - 80,
-                $"Speed Lv{PlayerProgress.SpeedLevel}",
+                $"Control Lv{PlayerProgress.SpeedLevel}",
                 PlayerProgress.CostFor(PlayerProgress.SpeedLevel),
                 () => PlayerProgress.TryUpgradeSpeed());
 
             var startStyle = new GUIStyle(GUI.skin.button)
             {
-                fontSize = 28,
+                fontSize = 26,
                 fontStyle = FontStyle.Bold
             };
-            if (GUI.Button(new Rect(box.x + 70, box.y + h - 70, box.width - 140, 50), "START RUN  (Space)", startStyle))
+            if (GUI.Button(new Rect(box.x + 70, box.y + h - 70, box.width - 140, 50), "START STAGE  (Space)", startStyle))
                 gm.StartRun();
         }
 
         float DrawUpgradeButton(float x, float y, float width, string label, int cost, System.Func<bool> buy)
         {
-            var style = new GUIStyle(GUI.skin.button) { fontSize = 18 };
-            string text = $"{label}   -{cost}g";
-            if (GUI.Button(new Rect(x, y, width, 42), text, style))
+            var style = new GUIStyle(GUI.skin.button) { fontSize = 17 };
+            if (GUI.Button(new Rect(x, y, width, 42), $"{label}   -{cost}g", style))
             {
                 if (buy())
                     GameManager.Instance?.NotifyMoneyChanged();
@@ -127,15 +133,16 @@ namespace LastWarRunner
 
             var style = new GUIStyle(GUI.skin.label)
             {
-                fontSize = 32,
+                fontSize = 30,
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.MiddleCenter
             };
             style.normal.textColor = Color.white;
-            GUI.Label(new Rect(box.x, box.y + 30, box.width, 80), message + $"\nMoney: {PlayerProgress.Money}", style);
+            GUI.Label(new Rect(box.x, box.y + 28, box.width, 80),
+                message + $"\nMoney: {PlayerProgress.Money}", style);
 
             var btn = new GUIStyle(GUI.skin.button) { fontSize = 22, fontStyle = FontStyle.Bold };
-            if (GUI.Button(new Rect(box.x + 80, box.y + 130, box.width - 160, 48), "SHOP / RETRY  (R)", btn))
+            if (GUI.Button(new Rect(box.x + 80, box.y + 130, box.width - 160, 48), "SHOP / NEXT  (R)", btn))
                 gm.RestartLevel();
         }
     }

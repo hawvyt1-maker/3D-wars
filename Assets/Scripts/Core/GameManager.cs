@@ -15,17 +15,18 @@ namespace LastWarRunner
     {
         public static GameManager Instance { get; private set; }
 
-        [SerializeField] int finishReward = 120;
-
         public GameState State { get; private set; } = GameState.Menu;
         public int Money => PlayerProgress.Money;
-        public int FinishReward => finishReward;
         public int LastReward { get; private set; }
+        public int CurrentStage => WaveDirector.Instance != null ? WaveDirector.Instance.Stage : 1;
+        public int CurrentWave => WaveDirector.Instance != null ? WaveDirector.Instance.Wave : 0;
 
         public System.Action MoneyChanged;
         public System.Action<GameState> StateChanged;
+        public System.Action WaveChanged;
 
         PlayerMover _mover;
+        WaveDirector _waves;
 
         void Awake()
         {
@@ -42,6 +43,7 @@ namespace LastWarRunner
         void Start()
         {
             _mover = Object.FindFirstObjectByType<PlayerMover>();
+            _waves = Object.FindFirstObjectByType<WaveDirector>();
             EnterMenu();
         }
 
@@ -51,6 +53,7 @@ namespace LastWarRunner
             Time.timeScale = 1f;
             if (_mover != null)
                 _mover.CanMove = false;
+            _waves?.StopStage();
             StateChanged?.Invoke(State);
             MoneyChanged?.Invoke();
         }
@@ -60,58 +63,55 @@ namespace LastWarRunner
             if (State == GameState.Playing)
                 return;
 
-            // Reload clean level then play
             Time.timeScale = 1f;
-            if (State == GameState.Won || State == GameState.Lost || State == GameState.Menu)
+
+            if (State == GameState.Menu && _mover != null)
             {
-                // If already in fresh scene at menu, just begin
-                if (State == GameState.Menu && _mover != null)
-                {
-                    BeginPlaying();
-                    return;
-                }
+                BeginPlaying();
+                return;
             }
 
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex >= 0
-                ? SceneManager.GetActiveScene().buildIndex
-                : 0);
+            RestartLevel();
         }
 
         void BeginPlaying()
         {
             State = GameState.Playing;
+
             if (_mover == null)
                 _mover = Object.FindFirstObjectByType<PlayerMover>();
+            if (_waves == null)
+                _waves = Object.FindFirstObjectByType<WaveDirector>();
+
             if (_mover != null)
             {
                 _mover.CanMove = true;
                 _mover.ApplyUpgrades();
             }
 
-            var crowd = Object.FindFirstObjectByType<CrowdController>();
-            crowd?.ApplyUpgrades();
+            Object.FindFirstObjectByType<CrowdController>()?.ApplyUpgrades();
+            Object.FindFirstObjectByType<AutoShooter>()?.ApplyUpgrades();
 
-            var shooter = Object.FindFirstObjectByType<AutoShooter>();
-            shooter?.ApplyUpgrades();
-
+            _waves?.StartStage();
             StateChanged?.Invoke(State);
+            WaveChanged?.Invoke();
         }
 
-        public void NotifyMoneyChanged()
-        {
-            MoneyChanged?.Invoke();
-        }
+        public void NotifyMoneyChanged() => MoneyChanged?.Invoke();
 
-        public void WinLevel()
+        public void NotifyWaveChanged() => WaveChanged?.Invoke();
+
+        public void WinStage(int reward)
         {
             if (State != GameState.Playing)
                 return;
 
-            LastReward = finishReward;
-            PlayerProgress.Money += finishReward;
+            LastReward = reward;
+            PlayerProgress.Money += reward;
             State = GameState.Won;
             if (_mover != null)
                 _mover.CanMove = false;
+            _waves?.StopStage();
             StateChanged?.Invoke(State);
             MoneyChanged?.Invoke();
             Time.timeScale = 0f;
@@ -126,6 +126,7 @@ namespace LastWarRunner
             State = GameState.Lost;
             if (_mover != null)
                 _mover.CanMove = false;
+            _waves?.StopStage();
             StateChanged?.Invoke(State);
             Time.timeScale = 0f;
         }

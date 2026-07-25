@@ -2,12 +2,15 @@ using UnityEngine;
 
 namespace LastWarRunner
 {
+    /// <summary>
+    /// Player stays at fixed Z; only steers left/right while waves approach.
+    /// </summary>
     public class PlayerMover : MonoBehaviour
     {
-        [SerializeField] float forwardSpeed = 8f;
         [SerializeField] float laneHalfWidth = 4.2f;
-        [SerializeField] float horizontalSensitivity = 0.02f;
-        [SerializeField] float horizontalSmooth = 12f;
+        [SerializeField] float horizontalSensitivity = 0.025f;
+        [SerializeField] float horizontalSmooth = 14f;
+        [SerializeField] float fixedZ = 2f;
 
         float _targetX;
         bool _dragging;
@@ -17,25 +20,25 @@ namespace LastWarRunner
 
         public void ApplyUpgrades()
         {
-            forwardSpeed = PlayerProgress.MoveSpeed;
+            // Speed upgrades make lateral control snappier in hold-the-line mode.
+            horizontalSmooth = 12f + PlayerProgress.SpeedLevel * 1.2f;
         }
 
         void Update()
         {
-            if (!CanMove)
-                return;
+            Vector3 pos = transform.position;
+            pos.z = fixedZ;
 
-            if (GameManager.Instance != null && GameManager.Instance.State != GameState.Playing)
+            if (!CanMove || GameManager.Instance == null || GameManager.Instance.State != GameState.Playing)
+            {
+                transform.position = pos;
                 return;
+            }
 
             HandleInput();
 
-            float nextX = Mathf.Lerp(transform.position.x, _targetX, Time.deltaTime * horizontalSmooth);
-            nextX = Mathf.Clamp(nextX, -laneHalfWidth, laneHalfWidth);
-
-            Vector3 pos = transform.position;
-            pos.x = nextX;
-            pos.z += forwardSpeed * Time.deltaTime;
+            float nextX = Mathf.Lerp(pos.x, _targetX, Time.deltaTime * horizontalSmooth);
+            pos.x = Mathf.Clamp(nextX, -laneHalfWidth, laneHalfWidth);
             transform.position = pos;
         }
 
@@ -58,12 +61,6 @@ namespace LastWarRunner
             float deltaX = current.x - _lastPointer.x;
             _lastPointer = current;
             _targetX = Mathf.Clamp(_targetX + deltaX * horizontalSensitivity, -laneHalfWidth, laneHalfWidth);
-        }
-
-        public void SetLaneHalfWidth(float width)
-        {
-            laneHalfWidth = width;
-            _targetX = Mathf.Clamp(_targetX, -laneHalfWidth, laneHalfWidth);
         }
     }
 }
