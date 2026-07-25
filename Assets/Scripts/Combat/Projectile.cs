@@ -1,0 +1,36 @@
+using UnityEngine;
+
+namespace LastWarRunner
+{
+    public class Projectile : MonoBehaviour
+    {
+        [SerializeField] float speed = 28f;
+        [SerializeField] float lifeTime = 2.5f;
+        [SerializeField] int damage = 1;
+
+        float _spawnTime;
+
+        void OnEnable()
+        {
+            _spawnTime = Time.time;
+        }
+
+        void Update()
+        {
+            transform.position += Vector3.forward * speed * Time.deltaTime;
+
+            if (Time.time - _spawnTime >= lifeTime)
+                Destroy(gameObject);
+        }
+
+        void OnTriggerEnter(Collider other)
+        {
+            var damageable = other.GetComponentInParent<Damageable>();
+            if (damageable == null || !damageable.IsAlive)
+                return;
+
+            damageable.TakeDamage(damage);
+            Destroy(gameObject);
+        }
+    }
+}
