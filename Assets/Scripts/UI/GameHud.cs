@@ -4,146 +4,159 @@ namespace LastWarRunner
 {
     public class GameHud : MonoBehaviour
     {
+        GUIStyle _title;
+        GUIStyle _body;
+        GUIStyle _btn;
+        GUIStyle _bar;
+        bool _ready;
+
+        void EnsureStyles()
+        {
+            if (_ready) return;
+            _ready = true;
+
+            _title = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 36,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter
+            };
+            _title.normal.textColor = Color.white;
+
+            _body = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 18,
+                alignment = TextAnchor.MiddleCenter
+            };
+            _body.normal.textColor = new Color(0.95f, 0.97f, 1f);
+
+            _btn = new GUIStyle(GUI.skin.button)
+            {
+                fontSize = 20,
+                fontStyle = FontStyle.Bold
+            };
+
+            _bar = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 22,
+                fontStyle = FontStyle.Bold
+            };
+            _bar.normal.textColor = Color.white;
+        }
+
         void OnGUI()
         {
             var gm = GameManager.Instance;
-            if (gm == null)
-                return;
+            if (gm == null) return;
+            EnsureStyles();
 
-            DrawTopBar(gm);
+            // Top bar background
+            DrawRect(new Rect(0, 0, Screen.width, gm.State == GameState.Playing ? 96 : 56),
+                new Color(0.05f, 0.08f, 0.14f, 0.55f));
 
-            if (gm.State == GameState.Menu)
-                DrawMenu(gm);
-            else if (gm.State == GameState.Won)
-                DrawEnd($"STAGE CLEAR! +{gm.LastReward}g", gm);
-            else if (gm.State == GameState.Lost)
-                DrawEnd("OVERRUN", gm);
+            GUI.Label(new Rect(20, 12, 400, 32), $"$ {PlayerProgress.Money}", _bar);
+
+            if (gm.State == GameState.Playing)
+            {
+                var wave = Object.FindAnyObjectByType<WaveDirector>();
+                GUI.Label(new Rect(20, 44, 700, 28),
+                    $"STAGE {gm.CurrentStage}   WAVE {gm.CurrentWave}/5   ENEMIES {wave?.EnemiesLeft ?? 0}", _bar);
+                GUI.Label(new Rect(20, 72, 700, 22), "Drag to dodge  •  Auto-fire ON", _body);
+            }
+
+            if (gm.State == GameState.Menu) DrawMenu(gm);
+            else if (gm.State == GameState.Won) DrawEnd($"STAGE CLEAR\n+{gm.LastReward} gold", gm, true);
+            else if (gm.State == GameState.Lost) DrawEnd("DEFEATED", gm, false);
         }
 
         void Update()
         {
             var gm = GameManager.Instance;
-            if (gm == null)
-                return;
-
+            if (gm == null) return;
             if (gm.State == GameState.Menu && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return)))
                 gm.StartRun();
-
             if ((gm.State == GameState.Won || gm.State == GameState.Lost) && Input.GetKeyDown(KeyCode.R))
                 gm.RestartLevel();
         }
 
-        void DrawTopBar(GameManager gm)
-        {
-            var style = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 24,
-                fontStyle = FontStyle.Bold
-            };
-            style.normal.textColor = Color.white;
-
-            GUI.Label(new Rect(18, 12, 700, 34), $"Money: {PlayerProgress.Money}", style);
-
-            if (gm.State == GameState.Playing)
-            {
-                var wave = Object.FindFirstObjectByType<WaveDirector>();
-                int left = wave != null ? wave.EnemiesLeft : 0;
-                GUI.Label(new Rect(18, 44, 700, 30),
-                    $"Stage {gm.CurrentStage}  |  Wave {gm.CurrentWave}  |  Enemies {left}", style);
-
-                var tip = new GUIStyle(GUI.skin.label) { fontSize = 16 };
-                tip.normal.textColor = new Color(1f, 1f, 1f, 0.85f);
-                GUI.Label(new Rect(18, 74, 700, 24), "Stay put — drag left/right. Enemies walk to you.", tip);
-            }
-        }
-
         void DrawMenu(GameManager gm)
         {
-            float w = 540f;
-            float h = 440f;
-            var box = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
-            GUI.Box(box, "");
+            var box = Center(520, 450);
+            DrawRect(box, new Color(0.08f, 0.12f, 0.2f, 0.92f));
+            DrawRect(new Rect(box.x, box.y, box.width, 6), VisualStyle.PlayerBlue);
 
-            var title = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 34,
-                fontStyle = FontStyle.Bold,
-                alignment = TextAnchor.MiddleCenter
-            };
-            title.normal.textColor = Color.white;
-            GUI.Label(new Rect(box.x, box.y + 14, box.width, 42), "3D WARS", title);
+            GUI.Label(new Rect(box.x, box.y + 18, box.width, 44), "3D WARS", _title);
+            GUI.Label(new Rect(box.x, box.y + 62, box.width, 24),
+                $"Hold the bridge  •  Stage {gm.CurrentStage}", _body);
 
-            var sub = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 17,
-                alignment = TextAnchor.MiddleCenter
-            };
-            sub.normal.textColor = Color.white;
-            GUI.Label(new Rect(box.x, box.y + 54, box.width, 28),
-                $"Hold the bridge — Stage {gm.CurrentStage}", sub);
-
-            float y = box.y + 95f;
-            y = DrawUpgradeButton(box.x + 40, y, box.width - 80,
-                $"Soldiers Lv{PlayerProgress.StartUnitsLevel}  (start {PlayerProgress.StartUnitCount})",
+            float y = box.y + 105;
+            y = Upgrade(box.x + 36, y, box.width - 72,
+                $"Troops  Lv{PlayerProgress.StartUnitsLevel}",
+                $"Start with {PlayerProgress.StartUnitCount}",
                 PlayerProgress.CostFor(PlayerProgress.StartUnitsLevel),
-                () => PlayerProgress.TryUpgradeStartUnits());
+                PlayerProgress.TryUpgradeStartUnits);
 
-            y = DrawUpgradeButton(box.x + 40, y, box.width - 80,
-                $"Damage Lv{PlayerProgress.DamageLevel}  (dmg {PlayerProgress.BulletDamage})",
+            y = Upgrade(box.x + 36, y, box.width - 72,
+                $"Damage  Lv{PlayerProgress.DamageLevel}",
+                $"Bullet damage {PlayerProgress.BulletDamage}",
                 PlayerProgress.CostFor(PlayerProgress.DamageLevel),
-                () => PlayerProgress.TryUpgradeDamage());
+                PlayerProgress.TryUpgradeDamage);
 
-            y = DrawUpgradeButton(box.x + 40, y, box.width - 80,
-                $"Fire Rate Lv{PlayerProgress.FireRateLevel}",
+            y = Upgrade(box.x + 36, y, box.width - 72,
+                $"Fire Rate  Lv{PlayerProgress.FireRateLevel}",
+                "Shoot faster",
                 PlayerProgress.CostFor(PlayerProgress.FireRateLevel),
-                () => PlayerProgress.TryUpgradeFireRate());
+                PlayerProgress.TryUpgradeFireRate);
 
-            y = DrawUpgradeButton(box.x + 40, y, box.width - 80,
-                $"Control Lv{PlayerProgress.SpeedLevel}",
+            y = Upgrade(box.x + 36, y, box.width - 72,
+                $"Control  Lv{PlayerProgress.SpeedLevel}",
+                "Smoother dodge",
                 PlayerProgress.CostFor(PlayerProgress.SpeedLevel),
-                () => PlayerProgress.TryUpgradeSpeed());
+                PlayerProgress.TryUpgradeSpeed);
 
-            var startStyle = new GUIStyle(GUI.skin.button)
-            {
-                fontSize = 26,
-                fontStyle = FontStyle.Bold
-            };
-            if (GUI.Button(new Rect(box.x + 70, box.y + h - 70, box.width - 140, 50), "START STAGE  (Space)", startStyle))
+            if (GUI.Button(new Rect(box.x + 80, box.y + box.height - 72, box.width - 160, 52), "START BATTLE  (Space)", _btn))
                 gm.StartRun();
         }
 
-        float DrawUpgradeButton(float x, float y, float width, string label, int cost, System.Func<bool> buy)
+        float Upgrade(float x, float y, float w, string title, string sub, int cost, System.Func<bool> buy)
         {
-            var style = new GUIStyle(GUI.skin.button) { fontSize = 17 };
-            if (GUI.Button(new Rect(x, y, width, 42), $"{label}   -{cost}g", style))
+            DrawRect(new Rect(x, y, w, 52), new Color(1f, 1f, 1f, 0.06f));
+            var left = new GUIStyle(_body) { alignment = TextAnchor.MiddleLeft, fontSize = 17, fontStyle = FontStyle.Bold };
+            left.normal.textColor = Color.white;
+            var small = new GUIStyle(_body) { alignment = TextAnchor.MiddleLeft, fontSize = 14 };
+            small.normal.textColor = new Color(0.8f, 0.85f, 0.95f);
+
+            GUI.Label(new Rect(x + 12, y + 4, w - 120, 24), title, left);
+            GUI.Label(new Rect(x + 12, y + 26, w - 120, 20), sub, small);
+
+            if (GUI.Button(new Rect(x + w - 108, y + 10, 96, 32), $"-{cost}g", _btn))
             {
                 if (buy())
                     GameManager.Instance?.NotifyMoneyChanged();
             }
 
-            return y + 50f;
+            return y + 60;
         }
 
-        void DrawEnd(string message, GameManager gm)
+        void DrawEnd(string msg, GameManager gm, bool win)
         {
-            float w = 520f;
-            float h = 220f;
-            var box = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
-            GUI.Box(box, "");
-
-            var style = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 30,
-                fontStyle = FontStyle.Bold,
-                alignment = TextAnchor.MiddleCenter
-            };
-            style.normal.textColor = Color.white;
-            GUI.Label(new Rect(box.x, box.y + 28, box.width, 80),
-                message + $"\nMoney: {PlayerProgress.Money}", style);
-
-            var btn = new GUIStyle(GUI.skin.button) { fontSize = 22, fontStyle = FontStyle.Bold };
-            if (GUI.Button(new Rect(box.x + 80, box.y + 130, box.width - 160, 48), "SHOP / NEXT  (R)", btn))
+            var box = Center(480, 210);
+            DrawRect(box, new Color(0.08f, 0.12f, 0.2f, 0.94f));
+            DrawRect(new Rect(box.x, box.y, box.width, 6), win ? VisualStyle.Gold : VisualStyle.EnemyRed);
+            GUI.Label(new Rect(box.x, box.y + 28, box.width, 80), msg + $"\n$ {PlayerProgress.Money}", _title);
+            if (GUI.Button(new Rect(box.x + 90, box.y + 130, box.width - 180, 48), "CONTINUE  (R)", _btn))
                 gm.RestartLevel();
+        }
+
+        static Rect Center(float w, float h) =>
+            new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
+
+        static void DrawRect(Rect r, Color c)
+        {
+            var old = GUI.color;
+            GUI.color = c;
+            GUI.DrawTexture(r, Texture2D.whiteTexture);
+            GUI.color = old;
         }
     }
 }

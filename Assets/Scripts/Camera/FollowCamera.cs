@@ -5,9 +5,11 @@ namespace LastWarRunner
     public class FollowCamera : MonoBehaviour
     {
         [SerializeField] Transform target;
-        [SerializeField] Vector3 offset = new Vector3(0f, 12f, -11f);
-        [SerializeField] Vector3 lookOffset = new Vector3(0f, 0.5f, 18f);
-        [SerializeField] float followSmooth = 10f;
+        [SerializeField] Vector3 offset = new Vector3(0f, 11.5f, -10.5f);
+        [SerializeField] Vector3 lookOffset = new Vector3(0f, 1f, 16f);
+        [SerializeField] float followSmooth = 9f;
+
+        Vector3 _vel;
 
         public void SetTarget(Transform newTarget)
         {
@@ -22,13 +24,11 @@ namespace LastWarRunner
                 return;
 
             Vector3 desired = target.position + offset;
-            transform.position = Vector3.Lerp(transform.position, desired, Time.deltaTime * followSmooth);
+            transform.position = Vector3.SmoothDamp(transform.position, desired, ref _vel, 1f / followSmooth);
 
             Vector3 lookPoint = target.position + lookOffset;
-            transform.rotation = Quaternion.Slerp(
-                transform.rotation,
-                Quaternion.LookRotation(lookPoint - transform.position, Vector3.up),
-                Time.deltaTime * followSmooth);
+            var want = Quaternion.LookRotation(lookPoint - transform.position, Vector3.up);
+            transform.rotation = Quaternion.Slerp(transform.rotation, want, Time.deltaTime * followSmooth);
         }
 
         public void SnapToTarget()
@@ -38,6 +38,7 @@ namespace LastWarRunner
 
             transform.position = target.position + offset;
             transform.rotation = Quaternion.LookRotation((target.position + lookOffset) - transform.position, Vector3.up);
+            _vel = Vector3.zero;
         }
     }
 }

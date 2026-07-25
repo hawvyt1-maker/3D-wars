@@ -211,11 +211,12 @@ namespace LastWarRunner
             labelGo.transform.SetParent(root, false);
             labelGo.transform.localPosition = localPos;
             var text = labelGo.AddComponent<TextMesh>();
-            text.characterSize = 0.12f;
-            text.fontSize = 70;
+            text.characterSize = 0.14f;
+            text.fontSize = 80;
             text.anchor = TextAnchor.MiddleCenter;
             text.alignment = TextAlignment.Center;
             text.color = Color.white;
+            text.fontStyle = FontStyle.Bold;
             labelGo.AddComponent<Billboard>();
         }
 

@@ -15,7 +15,7 @@ namespace LastWarRunner
                 return;
 
             _triggered = true;
-            GameManager.Instance?.WinLevel();
+            GameManager.Instance?.WinStage(100);
         }
     }
 }

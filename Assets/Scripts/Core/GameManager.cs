@@ -42,8 +42,8 @@ namespace LastWarRunner
 
         void Start()
         {
-            _mover = Object.FindFirstObjectByType<PlayerMover>();
-            _waves = Object.FindFirstObjectByType<WaveDirector>();
+            _mover = Object.FindAnyObjectByType<PlayerMover>();
+            _waves = Object.FindAnyObjectByType<WaveDirector>();
             EnterMenu();
         }
 
@@ -79,9 +79,9 @@ namespace LastWarRunner
             State = GameState.Playing;
 
             if (_mover == null)
-                _mover = Object.FindFirstObjectByType<PlayerMover>();
+                _mover = Object.FindAnyObjectByType<PlayerMover>();
             if (_waves == null)
-                _waves = Object.FindFirstObjectByType<WaveDirector>();
+                _waves = Object.FindAnyObjectByType<WaveDirector>();
 
             if (_mover != null)
             {
@@ -89,8 +89,8 @@ namespace LastWarRunner
                 _mover.ApplyUpgrades();
             }
 
-            Object.FindFirstObjectByType<CrowdController>()?.ApplyUpgrades();
-            Object.FindFirstObjectByType<AutoShooter>()?.ApplyUpgrades();
+            Object.FindAnyObjectByType<CrowdController>()?.ApplyUpgrades();
+            Object.FindAnyObjectByType<AutoShooter>()?.ApplyUpgrades();
 
             _waves?.StartStage();
             StateChanged?.Invoke(State);
@@ -116,6 +116,9 @@ namespace LastWarRunner
             MoneyChanged?.Invoke();
             Time.timeScale = 0f;
         }
+
+        // Compatibility alias for older scripts/scenes
+        public void WinLevel() => WinStage(100);
 
         public void LoseLevel()
         {
