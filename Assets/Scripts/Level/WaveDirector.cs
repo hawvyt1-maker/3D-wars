@@ -14,6 +14,7 @@ namespace LastWarRunner
         [SerializeField] int wavesPerStage = 5;
 
         readonly List<EnemyUnit> _alive = new List<EnemyUnit>();
+        readonly List<GameObject> _waveProps = new List<GameObject>();
 
         public int Stage { get; private set; } = 1;
         public int Wave { get; private set; }
@@ -28,15 +29,16 @@ namespace LastWarRunner
             Stage = PlayerProgress.Stage;
         }
 
-        public void Configure(Transform playerTransform)
-        {
-            player = playerTransform;
-        }
+        public void Configure(Transform playerTransform) => player = playerTransform;
 
         public void StartStage()
         {
             StopAllCoroutines();
-            _alive.Clear();
+            ClearEnemies();
+            ClearProps();
+            RunBoost.Reset();
+            Object.FindAnyObjectByType<AutoShooter>()?.ApplyUpgrades();
+
             Wave = 0;
             WaveActive = false;
             Stage = PlayerProgress.Stage;
@@ -48,14 +50,35 @@ namespace LastWarRunner
             if (_loop != null)
                 StopCoroutine(_loop);
             WaveActive = false;
+            ClearEnemies();
+            ClearProps();
+        }
 
+        void ClearEnemies()
+        {
             for (int i = _alive.Count - 1; i >= 0; i--)
             {
                 if (_alive[i] != null)
                     Destroy(_alive[i].gameObject);
             }
-
             _alive.Clear();
+        }
+
+        void ClearProps()
+        {
+            for (int i = _waveProps.Count - 1; i >= 0; i--)
+            {
+                if (_waveProps[i] != null)
+                    Destroy(_waveProps[i]);
+            }
+            _waveProps.Clear();
+
+            foreach (var g in Object.FindObjectsByType<BulletGate>())
+                Destroy(g.gameObject);
+            foreach (var c in Object.FindObjectsByType<Collectible>())
+                Destroy(c.gameObject);
+            foreach (var m in Object.FindObjectsByType<MathGate>())
+                Destroy(m.gameObject);
         }
 
         IEnumerator StageLoop()
@@ -68,16 +91,11 @@ namespace LastWarRunner
                 GameManager.Instance.NotifyWaveChanged();
                 yield return StartCoroutine(RunWave(Wave));
 
-                // Brief breather + optional gate reward
                 if (Wave < wavesPerStage)
-                {
-                    SpawnBonusGate();
-                    yield return new WaitForSeconds(1.4f);
-                }
+                    yield return new WaitForSeconds(1.1f);
             }
 
-            // Stage clear
-            int reward = 80 + Stage * 40;
+            int reward = 100 + Stage * 50;
             Stage++;
             PlayerProgress.Stage = Stage;
             GameManager.Instance?.WinStage(reward);
@@ -87,16 +105,22 @@ namespace LastWarRunner
         {
             WaveActive = true;
 
+            // Ad-style bullet gates in front of enemies
+            SpawnGateRows(wave);
+
             bool bossWave = wave % 3 == 0 || wave == wavesPerStage;
             int gruntCount = 6 + wave * 3 + Stage * 2;
-            float spawnInterval = Mathf.Max(0.12f, 0.45f - wave * 0.03f);
-            float speed = 2.6f + wave * 0.25f + Stage * 0.15f;
+            float spawnInterval = Mathf.Max(0.12f, 0.42f - wave * 0.03f);
+            float speed = 2.5f + wave * 0.22f + Stage * 0.12f;
 
             if (bossWave)
             {
                 SpawnBoss(wave);
-                gruntCount = Mathf.Max(4, gruntCount / 2);
+                gruntCount = Mathf.Max(5, gruntCount / 2);
             }
+
+            // Mid-wave loot rain
+            StartCoroutine(LootRain(wave, 2.2f));
 
             for (int i = 0; i < gruntCount; i++)
             {
@@ -104,6 +128,15 @@ namespace LastWarRunner
                     yield break;
 
                 SpawnGrunt(wave, speed);
+
+                // Extra gate row mid-wave
+                if (i == gruntCount / 2)
+                    Track(GateFactory.CreateBulletGate(
+                        new Vector3(Random.value > 0.5f ? -2.2f : 2.2f, 1.15f, 22f),
+                        Random.value > 0.5f ? BulletGateOp.Multiply : BulletGateOp.Add,
+                        Random.value > 0.5f ? 2 : Random.Range(3, 6)))
+                        .AddComponent<ApproachingPickup>().Configure(4f, 6f);
+
                 yield return new WaitForSeconds(spawnInterval);
             }
 
@@ -115,6 +148,70 @@ namespace LastWarRunner
             }
 
             WaveActive = false;
+        }
+
+        void SpawnGateRows(int wave)
+        {
+            // Near row + far row like ads
+            GateFactory.SpawnGateRow(16f + wave * 0.3f, player);
+            GateFactory.SpawnGateRow(26f, player);
+
+            // Track approaching gates created by factory (find recent)
+            foreach (var g in Object.FindObjectsByType<BulletGate>())
+            {
+                if (!_waveProps.Contains(g.gameObject))
+                    _waveProps.Add(g.gameObject);
+            }
+        }
+
+        IEnumerator LootRain(int wave, float delay)
+        {
+            yield return new WaitForSeconds(delay);
+            int drops = 3 + wave;
+            for (int i = 0; i < drops; i++)
+            {
+                if (GameManager.Instance == null || GameManager.Instance.State != GameState.Playing)
+                    yield break;
+
+                SpawnRandomLoot(spawnZ * 0.55f + Random.Range(-4f, 8f));
+                yield return new WaitForSeconds(0.55f);
+            }
+        }
+
+        void SpawnRandomLoot(float z)
+        {
+            float r = Random.value;
+            CollectibleType type;
+            int amount;
+
+            if (r < 0.45f)
+            {
+                type = CollectibleType.Coin;
+                amount = Random.Range(8, 25) + Stage * 2;
+            }
+            else if (r < 0.65f)
+            {
+                type = CollectibleType.Troop;
+                amount = Random.Range(1, 4);
+            }
+            else if (r < 0.8f)
+            {
+                type = CollectibleType.DamageBoost;
+                amount = 1;
+            }
+            else if (r < 0.92f)
+            {
+                type = CollectibleType.FireRateBoost;
+                amount = 1;
+            }
+            else
+            {
+                type = CollectibleType.MagnetGold;
+                amount = Random.Range(30, 60);
+            }
+
+            float x = Random.Range(-laneHalfWidth + 0.5f, laneHalfWidth - 0.5f);
+            Track(GateFactory.CreateCollectible(new Vector3(x, 0.6f, z), type, amount, player));
         }
 
         void SpawnGrunt(int wave, float speed)
@@ -142,6 +239,10 @@ namespace LastWarRunner
             var enemy = go.AddComponent<EnemyUnit>();
             enemy.Configure(hp, speed + Random.Range(-0.2f, 0.3f), player, false);
             _alive.Add(enemy);
+
+            // Chance to carry coin on death via EnemyUnit hook — drop now as ambient loot sometimes
+            if (Random.value < 0.22f)
+                SpawnRandomLoot(go.transform.position.z - 2f);
         }
 
         void SpawnBoss(int wave)
@@ -170,39 +271,10 @@ namespace LastWarRunner
             _alive.Add(enemy);
         }
 
-        void SpawnBonusGate()
+        GameObject Track(GameObject go)
         {
-            // Side power gate that marches toward the player once
-            bool multiply = Random.value > 0.55f;
-            int value = multiply ? Random.Range(2, 4) : Random.Range(3, 9);
-            float x = Random.value > 0.5f ? 2.2f : -2.2f;
-
-            var gate = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            gate.name = "BonusGate";
-            gate.transform.position = new Vector3(x, 1.1f, spawnZ * 0.55f);
-            gate.transform.localScale = new Vector3(2.2f, 2f, 0.3f);
-            LevelBuilder.ApplyColor(gate, multiply
-                ? new Color(0.2f, 0.85f, 0.4f, 0.55f)
-                : new Color(0.2f, 0.5f, 1f, 0.55f));
-
-            Object.DestroyImmediate(gate.GetComponent<Collider>());
-            var box = gate.AddComponent<BoxCollider>();
-            box.isTrigger = true;
-
-            var labelGo = new GameObject("Label");
-            labelGo.transform.SetParent(gate.transform, false);
-            labelGo.transform.localPosition = new Vector3(0f, 0f, -0.6f);
-            var text = labelGo.AddComponent<TextMesh>();
-            text.characterSize = 0.12f;
-            text.fontSize = 80;
-            text.anchor = TextAnchor.MiddleCenter;
-            text.alignment = TextAlignment.Center;
-            text.color = Color.white;
-            labelGo.AddComponent<Billboard>();
-
-            var gateComp = gate.AddComponent<MathGate>();
-            gateComp.Configure(multiply ? GateOp.Multiply : GateOp.Add, value, text);
-            gate.AddComponent<ApproachingPickup>().Configure(3.5f, 8f);
+            _waveProps.Add(go);
+            return go;
         }
 
         static void AttachHpLabel(Transform root, Vector3 localPos)
@@ -222,7 +294,20 @@ namespace LastWarRunner
 
         public void NotifyEnemyRemoved(EnemyUnit unit)
         {
+            Vector3 deathPos = unit != null ? unit.transform.position : Vector3.zero;
             _alive.Remove(unit);
+
+            if (unit == null || Random.value > 0.6f)
+                return;
+
+            Track(GateFactory.CreateCollectible(
+                deathPos + Vector3.up * 0.5f,
+                CollectibleType.Coin,
+                Random.Range(5, 18) + Stage,
+                player));
+
+            if (Random.value < 0.25f)
+                SpawnRandomLoot(deathPos.z);
         }
     }
 }

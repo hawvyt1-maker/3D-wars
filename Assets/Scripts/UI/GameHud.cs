@@ -61,7 +61,8 @@ namespace LastWarRunner
                 var wave = Object.FindAnyObjectByType<WaveDirector>();
                 GUI.Label(new Rect(20, 44, 700, 28),
                     $"STAGE {gm.CurrentStage}   WAVE {gm.CurrentWave}/5   ENEMIES {wave?.EnemiesLeft ?? 0}", _bar);
-                GUI.Label(new Rect(20, 72, 700, 22), "Drag to dodge  •  Auto-fire ON", _body);
+                GUI.Label(new Rect(20, 72, 780, 22),
+                    "Shoot through + x gates  •  Avoid - /  •  Collect coins & powerups", _body);
             }
 
             if (gm.State == GameState.Menu) DrawMenu(gm);
